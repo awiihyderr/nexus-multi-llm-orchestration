@@ -1,0 +1,84 @@
+{
+  "suite": "routing",
+  "description": "Does the router choose an appropriate model for each task/latency/cost profile? Asserted on model properties, not exact slugs, so a re-priced catalog does not invalidate the suite.",
+  "cases": [
+    {
+      "case_id": "route-001-classification-realtime",
+      "type": "routing",
+      "description": "A short classification under a realtime budget must go to a fast, cheap model.",
+      "task_type": "classification",
+      "latency_class": "realtime",
+      "prompt_tokens": 200,
+      "routing": {
+        "latency_class": "realtime",
+        "must_support_task": true,
+        "forbidden_models": ["openai/gpt-4o-mini"]
+      },
+      "tags": ["cost-aware", "latency-aware"]
+    },
+    {
+      "case_id": "route-002-reasoning-quality",
+      "type": "routing",
+      "description": "Multi-step reasoning must reach a high-quality model.",
+      "task_type": "reasoning",
+      "latency_class": "standard",
+      "prompt_tokens": 1200,
+      "routing": { "min_quality": 7 },
+      "tags": ["quality-aware"]
+    },
+    {
+      "case_id": "route-003-validation-independent-family",
+      "type": "routing",
+      "description": "Validation work must reach a model that lists validation as a strength.",
+      "task_type": "validation",
+      "latency_class": "batch",
+      "prompt_tokens": 900,
+      "routing": { "must_support_task": true, "min_quality": 6 },
+      "tags": ["cross-check"]
+    },
+    {
+      "case_id": "route-004-free-only-constraint",
+      "type": "routing",
+      "description": "Free-only mode must select a zero-cost model and reject every paid candidate.",
+      "task_type": "reasoning",
+      "latency_class": "standard",
+      "prompt_tokens": 800,
+      "require_free": true,
+      "routing": { "must_be_free": true, "expect_rejections": true },
+      "tags": ["cost-control", "budget-guard"]
+    },
+    {
+      "case_id": "route-005-extraction-cheap",
+      "type": "routing",
+      "description": "Field extraction is low-creativity work and must not buy a premium model.",
+      "task_type": "extraction",
+      "latency_class": "realtime",
+      "prompt_tokens": 400,
+      "routing": {
+        "must_support_task": true,
+        "forbidden_models": ["openai/gpt-4o-mini", "meta-llama/llama-3.1-8b-instruct"]
+      },
+      "tags": ["cost-aware"]
+    },
+    {
+      "case_id": "route-006-large-context-constraint",
+      "type": "routing",
+      "description": "A 150k-token prompt must route to a model whose context window fits it.",
+      "task_type": "summarization",
+      "latency_class": "batch",
+      "prompt_tokens": 150000,
+      "routing": { "expect_rejections": true, "min_quality": 6 },
+      "tags": ["hard-constraint"]
+    },
+    {
+      "case_id": "route-007-drafting-balance",
+      "type": "routing",
+      "description": "Long-form drafting should favour a capable model without reaching the top of the price card.",
+      "task_type": "drafting",
+      "latency_class": "standard",
+      "prompt_tokens": 1500,
+      "routing": { "min_quality": 7, "must_support_task": true },
+      "tags": ["quality-aware"]
+    }
+  ]
+}

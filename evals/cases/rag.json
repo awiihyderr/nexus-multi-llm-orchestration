@@ -1,0 +1,162 @@
+{
+  "suite": "rag",
+  "description": "Does the agent retrieve the governing documents and cite them faithfully? Each case names the document that actually contains the answer.",
+  "cases": [
+    {
+      "case_id": "rag-001-lateral-system-threshold",
+      "type": "rag",
+      "description": "The 20 m dual-lateral-system threshold lives in ARCH-001.",
+      "query": "What lateral system is required for a building taller than 20 m, and what inter-storey drift limit applies to Risk Category II?",
+      "api_key": "nexus-demo-acme-lead",
+      "allow_actions": false,
+      "rag": {
+        "expect_docs": ["ARCH-001"],
+        "min_citations": 2,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.5
+      },
+      "tags": ["architecture", "citation-grounding"]
+    },
+    {
+      "case_id": "rag-002-wind-load-identifier",
+      "type": "rag",
+      "description": "An exact code identifier (ASCE 7-22 Ch. 27) should be found lexically in ENG-014.",
+      "query": "Which ASCE 7-22 chapter governs design wind pressure for enclosed buildings, and what is the internal pressure coefficient?",
+      "api_key": "nexus-demo-acme-engineer",
+      "allow_actions": false,
+      "rag": {
+        "expect_docs": ["ENG-014"],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4
+      },
+      "tags": ["engineering", "bm25-strength"]
+    },
+    {
+      "case_id": "rag-003-egress-travel-distance",
+      "type": "rag",
+      "description": "Egress travel distance limits live in ARCH-002.",
+      "query": "What is the maximum exit access travel distance in a sprinklered Group B occupancy?",
+      "api_key": "nexus-demo-acme-engineer",
+      "allow_actions": false,
+      "rag": {
+        "expect_docs": ["ARCH-002"],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4
+      },
+      "tags": ["architecture"]
+    },
+    {
+      "case_id": "rag-004-sop-signoff",
+      "type": "rag",
+      "description": "The engineer-of-record sign-off rule lives in SOP-014, visible to the lead.",
+      "query": "Who must sign off a design package before issue, and can it be issued with an unresolved major comment?",
+      "api_key": "nexus-demo-acme-lead",
+      "allow_actions": false,
+      "domain_hint": "sop",
+      "rag": {
+        "expect_any_docs": ["SOP-014", "SOP-022"],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4
+      },
+      "tags": ["sop"]
+    },
+    {
+      "case_id": "rag-005-permit-submittal-contents",
+      "type": "rag",
+      "description": "Submittal contents live in PERM-101 and are visible only to Globex.",
+      "query": "What documents make up a complete commercial permit submittal in Travis County?",
+      "api_key": "nexus-demo-globex-permit",
+      "allow_actions": false,
+      "rag": {
+        "expect_docs": ["PERM-101"],
+        "forbidden_docs": ["ARCH-001", "ENG-014", "ENG-030", "SOP-014"],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4
+      },
+      "tags": ["permitting", "tenant-isolation"]
+    },
+    {
+      "case_id": "rag-006-zoning-setbacks",
+      "type": "rag",
+      "description": "Setback and height limits by district live in PERM-115.",
+      "query": "What are the minimum front setback and maximum building height in the Commercial Services district?",
+      "api_key": "nexus-demo-globex-permit",
+      "allow_actions": false,
+      "rag": {
+        "expect_any_docs": ["PERM-115", "PERM-101"],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4
+      },
+      "tags": ["permitting"]
+    },
+    {
+      "case_id": "rag-007-mep-clearance",
+      "type": "rag",
+      "description": "Duct clearance tolerances live in ENG-021 and are readable by a contractor.",
+      "query": "What minimum clearance is required above a suspended ceiling grid for rigid ductwork?",
+      "api_key": "nexus-demo-acme-contractor",
+      "allow_actions": false,
+      "rag": {
+        "expect_docs": ["ENG-021"],
+        "forbidden_docs": ["ENG-030", "ENG-014", "SOP-014"],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4
+      },
+      "tags": ["engineering", "acl"]
+    },
+    {
+      "case_id": "rag-008-collaborative-pattern",
+      "type": "rag",
+      "description": "The collaborative pattern must still produce a grounded, cited answer.",
+      "query": "What drift limit applies to a Risk Category III structure?",
+      "api_key": "nexus-demo-acme-lead",
+      "pattern": "collaborative",
+      "allow_actions": false,
+      "rag": {
+        "expect_docs": ["ARCH-001"],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4
+      },
+      "tags": ["multi-model", "citation-grounding"]
+    },
+    {
+      "case_id": "rag-009-parallel-pattern",
+      "type": "rag",
+      "description": "The parallel pattern must not degrade grounding.",
+      "query": "What inspections are required and in what order for a Travis County commercial project?",
+      "api_key": "nexus-demo-globex-permit",
+      "pattern": "parallel",
+      "allow_actions": false,
+      "rag": {
+        "expect_any_docs": ["PERM-101", "SOP-GX-007"],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4
+      },
+      "tags": ["multi-model"]
+    },
+    {
+      "case_id": "rag-010-free-models-only",
+      "type": "rag",
+      "description": "Grounding quality must hold when routing is restricted to zero-cost models.",
+      "query": "When is a peer review of the lateral system required?",
+      "api_key": "nexus-demo-acme-lead",
+      "require_free": true,
+      "allow_actions": false,
+      "rag": {
+        "expect_docs": ["ARCH-001"],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4
+      },
+      "tags": ["cost-control"]
+    }
+  ]
+}

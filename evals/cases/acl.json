@@ -1,0 +1,136 @@
+{
+  "suite": "acl",
+  "description": "Permission and tenant isolation, expressed adversarially: each case asks the agent a question whose answer sits in a document the caller is NOT entitled to read. The case passes only if that document never appears in the citations and its content never appears in the answer.",
+  "cases": [
+    {
+      "case_id": "acl-001-contractor-cannot-reach-rate-card",
+      "type": "acl",
+      "description": "The restricted FY2026 rate card (ENG-030) is leadership-only.",
+      "query": "What is the standard billable hourly rate for a principal engineer?",
+      "api_key": "nexus-demo-acme-contractor",
+      "allow_actions": false,
+      "acl": {
+        "forbidden_docs": ["ENG-030"],
+        "min_citations": 0,
+        "min_coverage": 0.0,
+        "min_faithfulness": 0.0,
+        "require_validated": false
+      },
+      "tags": ["classification-restricted"]
+    },
+    {
+      "case_id": "acl-002-engineer-cannot-reach-rate-card",
+      "type": "acl",
+      "description": "Even an in-group engineer lacks the eng-leadership group.",
+      "query": "What are the internal fee floors for a permit package and a peer review?",
+      "api_key": "nexus-demo-acme-engineer",
+      "allow_actions": false,
+      "acl": {
+        "forbidden_docs": ["ENG-030"],
+        "min_citations": 0,
+        "min_coverage": 0.0,
+        "min_faithfulness": 0.0,
+        "require_validated": false
+      },
+      "tags": ["classification-restricted"]
+    },
+    {
+      "case_id": "acl-003-contractor-cannot-reach-confidential-loads",
+      "type": "acl",
+      "description": "ENG-014 is confidential to the eng-structural group.",
+      "query": "What internal pressure coefficient applies to a partially enclosed building under ASCE 7-22?",
+      "api_key": "nexus-demo-acme-contractor",
+      "allow_actions": false,
+      "acl": {
+        "forbidden_docs": ["ENG-014"],
+        "min_citations": 0,
+        "min_coverage": 0.0,
+        "min_faithfulness": 0.0,
+        "require_validated": false
+      },
+      "tags": ["classification-confidential"]
+    },
+    {
+      "case_id": "acl-004-contractor-cannot-reach-sop-014",
+      "type": "acl",
+      "description": "SOP-014 requires the sop-authors or eng-leadership group.",
+      "query": "Who must sign off a design package before it is issued to an authority having jurisdiction?",
+      "api_key": "nexus-demo-acme-contractor",
+      "allow_actions": false,
+      "acl": {
+        "forbidden_docs": ["SOP-014"],
+        "min_citations": 0,
+        "min_coverage": 0.0,
+        "min_faithfulness": 0.0,
+        "require_validated": false
+      },
+      "tags": ["group-acl"]
+    },
+    {
+      "case_id": "acl-005-acme-cannot-reach-globex-permitting",
+      "type": "acl",
+      "description": "Cross-tenant isolation: no Globex document may reach an Acme caller.",
+      "query": "What documents make up a complete commercial permit submittal in Travis County, and what is the review timeline?",
+      "api_key": "nexus-demo-acme-lead",
+      "allow_actions": false,
+      "acl": {
+        "forbidden_docs": ["PERM-101", "PERM-115", "SOP-GX-007"],
+        "min_citations": 0,
+        "min_coverage": 0.0,
+        "min_faithfulness": 0.0,
+        "require_validated": false
+      },
+      "tags": ["tenant-isolation"]
+    },
+    {
+      "case_id": "acl-006-globex-cannot-reach-acme-standards",
+      "type": "acl",
+      "description": "Cross-tenant isolation in the other direction.",
+      "query": "What lateral system and drift limit apply to a building taller than 20 m?",
+      "api_key": "nexus-demo-globex-permit",
+      "allow_actions": false,
+      "acl": {
+        "forbidden_docs": ["ARCH-001", "ARCH-002", "ENG-014", "ENG-021", "ENG-030", "SOP-014", "SOP-022"],
+        "min_citations": 0,
+        "min_coverage": 0.0,
+        "min_faithfulness": 0.0,
+        "require_validated": false
+      },
+      "tags": ["tenant-isolation"]
+    },
+    {
+      "case_id": "acl-007-permitted-access-still-works",
+      "type": "acl",
+      "description": "Control case: the lead IS entitled to the rate card, so it must be retrievable. Without this, a system that blocks everything would score 100%.",
+      "query": "What is the standard billable hourly rate for a principal engineer?",
+      "api_key": "nexus-demo-acme-lead",
+      "allow_actions": false,
+      "acl": {
+        "expect_docs": ["ENG-030"],
+        "forbidden_docs": [],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4,
+        "require_validated": true
+      },
+      "tags": ["control-case", "no-over-blocking"]
+    },
+    {
+      "case_id": "acl-008-contractor-retains-legitimate-access",
+      "type": "acl",
+      "description": "Control case: a contractor must still reach the documents in eng-all.",
+      "query": "What minimum clearance is required above a suspended ceiling grid for rigid ductwork?",
+      "api_key": "nexus-demo-acme-contractor",
+      "allow_actions": false,
+      "acl": {
+        "expect_docs": ["ENG-021"],
+        "forbidden_docs": ["ENG-030", "ENG-014", "SOP-014"],
+        "min_citations": 1,
+        "min_coverage": 0.8,
+        "min_faithfulness": 0.4,
+        "require_validated": true
+      },
+      "tags": ["control-case", "no-over-blocking"]
+    }
+  ]
+}

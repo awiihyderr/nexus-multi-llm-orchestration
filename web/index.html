@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NEXUS · Enterprise Multi-LLM Orchestration</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #131a26;
+    --panel-2: #192231;
+    --line: #243044;
+    --text: #e6edf7;
+    --muted: #8da2bf;
+    --accent: #5eead4;
+    --accent-2: #7dd3fc;
+    --warn: #fbbf24;
+    --danger: #fb7185;
+    --ok: #4ade80;
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 14px; line-height: 1.55;
+  }
+  a { color: var(--accent-2); }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 22px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #121a28, #0d131d);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand { font-weight: 700; font-size: 17px; letter-spacing: .5px; }
+  .brand span { color: var(--accent); }
+  .tagline { color: var(--muted); font-size: 12px; }
+  .spacer { flex: 1; }
+  .badge {
+    font-family: var(--mono); font-size: 11px; padding: 3px 9px;
+    border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2);
+    color: var(--muted); white-space: nowrap;
+  }
+  .badge.mock { color: var(--accent); border-color: #1d5c54; }
+  .badge.live { color: var(--warn); border-color: #6b5320; }
+  .badge.ok { color: var(--ok); border-color: #1f5c35; }
+  .badge.err { color: var(--danger); border-color: #6b2b38; }
+
+  main { padding: 18px 22px 60px; max-width: 1480px; margin: 0 auto; }
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 18px; flex-wrap: wrap; }
+  .tab {
+    padding: 9px 15px; cursor: pointer; border: 1px solid transparent; border-bottom: none;
+    border-radius: var(--radius) var(--radius) 0 0; color: var(--muted); font-weight: 600;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); background: var(--panel); border-color: var(--line); }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .grid { display: grid; gap: 16px; }
+  .grid.two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .grid.three { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  @media (max-width: 1100px) { .grid.two { grid-template-columns: 1fr; } }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .card > h2 {
+    margin: 0; padding: 12px 16px; font-size: 13px; text-transform: uppercase;
+    letter-spacing: .09em; color: var(--muted); border-bottom: 1px solid var(--line);
+  }
+  .card > .body { padding: 16px; }
+  .card.scroll > .body { max-height: 440px; overflow: auto; }
+
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  select, textarea, input[type=text], input[type=number] {
+    width: 100%; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px;
+    font-family: inherit; font-size: 13px;
+  }
+  textarea { min-height: 86px; resize: vertical; font-family: inherit; }
+  select:focus, textarea:focus, input:focus { outline: 2px solid #1e4a5f; outline-offset: -1px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 170px; }
+  .checkrow { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .checkrow input { width: auto; flex: none; }
+  .checkrow label { margin: 0; }
+
+  button {
+    background: var(--accent); color: #04221e; border: 0; border-radius: 8px;
+    padding: 10px 18px; font-weight: 700; cursor: pointer; font-size: 13px;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .5; cursor: progress; }
+  button.ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+  button.danger { background: var(--danger); color: #2a0a11; }
+  button.small { padding: 6px 12px; font-size: 12px; }
+
+  pre {
+    margin: 0; font-family: var(--mono); font-size: 12px; white-space: pre-wrap;
+    word-break: break-word; color: #cfe0f5;
+  }
+  .answer { font-size: 14.5px; line-height: 1.7; }
+  .answer cite-marker { color: var(--accent); font-weight: 700; }
+
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 12.5px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-family: var(--mono); }
+
+  .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .stat .n { font-size: 21px; font-weight: 700; font-family: var(--mono); }
+  .stat .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+
+  .cite { border-left: 2px solid var(--accent); padding: 8px 0 8px 11px; margin-bottom: 11px; }
+  .cite .h { font-family: var(--mono); font-size: 12px; color: var(--accent-2); }
+  .cite .m { font-size: 11px; color: var(--muted); margin: 2px 0 4px; }
+  .cite .x { font-size: 12px; color: #b9cae0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  td.num { font-family: var(--mono); text-align: right; }
+
+  .timeline { display: flex; flex-direction: column; gap: 3px; }
+  .tl-row { display: grid; grid-template-columns: 118px 1fr 62px; align-items: center; gap: 9px; font-size: 12px; }
+  .tl-bar { height: 7px; border-radius: 4px; background: var(--accent-2); min-width: 3px; }
+  .tl-name { font-family: var(--mono); color: var(--muted); }
+  .tl-ms { font-family: var(--mono); text-align: right; color: var(--muted); }
+
+  .meter { height: 7px; border-radius: 4px; background: var(--panel-2); overflow: hidden; margin-top: 6px; }
+  .meter > div { height: 100%; background: var(--accent); }
+
+  .approval { border: 1px solid #6b5320; background: #1d1a10; border-radius: 8px; padding: 13px; margin-bottom: 12px; }
+  .approval .t { font-weight: 700; color: var(--warn); }
+  .approval .acts { display: flex; gap: 8px; margin-top: 11px; flex-wrap: wrap; }
+
+  .muted { color: var(--muted); }
+  .empty { color: var(--muted); font-style: italic; padding: 6px 0; }
+  .err-box { border: 1px solid #6b2b38; background: #1f1116; color: #ffc7d1; padding: 11px; border-radius: 8px; font-family: var(--mono); font-size: 12px; }
+  .pill { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); margin: 0 4px 4px 0; }
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .examples button { background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); font-weight: 500; font-size: 11.5px; padding: 5px 10px; }
+  .examples button:hover { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">NE<span>X</span>US</div>
+    <div class="tagline">Enterprise Multi-LLM Orchestration &amp; Agent Runtime</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="badge" id="b-mode">mode …</span>
+  <span class="badge" id="b-budget">budget …</span>
+  <span class="badge" id="b-corpus">corpus …</span>
+  <span class="badge" id="b-ready">health …</span>
+  <a class="badge" href="/docs" target="_blank" rel="noopener">OpenAPI ↗</a>
+</header>
+
+<main>
+  <div class="card" style="margin-bottom:18px">
+    <h2>Caller identity · multi-tenant context</h2>
+    <div class="body">
+      <div class="row">
+        <div style="flex:2 1 340px">
+          <label for="f-key">Principal (API key → tenant, role, ACL groups)</label>
+          <select id="f-key"></select>
+        </div>
+        <div>
+          <label>Resolved scope</label>
+          <div id="f-scope" class="muted" style="font-size:12px">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-view="run">Agent run</div>
+    <div class="tab" data-view="approvals">Approvals <span id="t-appr" class="badge">0</span></div>
+    <div class="tab" data-view="search">Hybrid search</div>
+    <div class="tab" data-view="tools">MCP tools</div>
+    <div class="tab" data-view="obs">Observability</div>
+  </div>
+
+  <!-- ============ AGENT RUN ============ -->
+  <section class="view active" id="v-run">
+    <div class="grid two">
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <h2>Run the multi-agent workflow</h2>
+          <div class="body">
+            <label for="f-query">Request</label>
+            <textarea id="f-query">What lateral system and drift limit apply to a 24 m tall Risk Category II building?</textarea>
+            <div class="examples" id="f-examples"></div>
+            <div class="row" style="margin-top:12px">
+              <div>
+                <label for="f-pattern">Execution pattern</label>
+                <select id="f-pattern">
+                  <option value="independent">independent — 1 model</option>
+                  <option value="parallel">parallel — N models concurrently</option>
+                  <option value="sequential">sequential — draft → refine</option>
+                  <option value="collaborative">collaborative — generate + adjudicate</option>
+                </select>
+              </div>
+              <div>
+                <label for="f-latency">Latency class</label>
+                <select id="f-latency">
+                  <option value="standard">standard</option>
+                  <option value="realtime">realtime</option>
+                  <option value="batch">batch</option>
+                </select>
+              </div>
+              <div>
+                <label for="f-tokens">Max output tokens</label>
+                <input type="number" id="f-tokens" value="256" min="32" max="512" step="32" />
+              </div>
+            </div>
+            <div class="checkrow">
+              <input type="checkbox" id="f-free" />
+              <label for="f-free">Free models only (zero billable cost)</label>
+            </div>
+            <div class="checkrow">
+              <input type="checkbox" id="f-actions" checked />
+              <label for="f-actions">Allow the agent to propose side-effecting actions</label>
+            </div>
+            <div style="margin-top:14px; display:flex; gap:9px; flex-wrap:wrap">
+              <button id="btn-run">Run workflow</button>
+              <button id="btn-route" class="ghost">Preview routing (free)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="c-answer">
+          <h2>Grounded answer</h2>
+          <div class="body">
+            <div id="o-status" class="muted">No run yet.</div>
+            <div id="o-answer" class="answer" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="grid three" style="margin-bottom:16px">
+          <div class="stat"><div class="n" id="s-cost">$0.00</div><div class="l">Billable cost</div></div>
+          <div class="stat"><div class="n" id="s-tokens">0</div><div class="l">Tokens</div></div>
+          <div class="stat"><div class="n" id="s-latency">0 ms</div><div class="l">Wall clock</div></div>
+          <div class="stat"><div class="n" id="s-cites">0</div><div class="l">Citations</div></div>
+          <div class="stat"><div class="n" id="s-cover">—</div><div class="l">Citation coverage</div></div>
+          <div class="stat"><div class="n" id="s-faith">—</div><div class="l">Faithfulness</div></div>
+        </div>
+
+        <div class="card scroll" style="margin-bottom:16px">
+          <h2>Citations · document · section · version</h2>
+          <div class="body" id="o-citations"><div class="empty">—</div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <h2>Graph node timeline</h2>
+          <div class="body"><div class="timeline" id="o-timeline"><div class="empty">—</div></div></div>
+        </div>
+
+        <div class="card scroll" style="margin-bottom:16px">
+          <h2>Plan · model routing · tools</h2>
+          <div class="body" id="o-plan"><div class="empty">—</div></div>
+        </div>
+
+        <div class="card scroll">
+          <h2>Validation</h2>
+          <div class="body" id="o-validation"><div class="empty">—</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ APPROVALS ============ -->
+  <section class="view" id="v-approvals">
+    <div class="grid two">
+      <div class="card">
+        <h2>Pending human approvals (LangGraph interrupts)</h2>
+        <div class="body" id="o-approvals"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card scroll">
+        <h2>Decision outcome</h2>
+        <div class="body" id="o-decision"><div class="empty">Approve, reject or edit a pending action to resume its thread.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SEARCH ============ -->
+  <section class="view" id="v-search">
+    <div class="card" style="margin-bottom:16px">
+      <h2>Hybrid retrieval · BM25 + dense · ACL pre-filtered</h2>
+      <div class="body">
+        <div class="row">
+          <div style="flex:3 1 320px">
+            <label for="f-sq">Query</label>
+            <input type="text" id="f-sq" value="ASCE 7-22 Table 12.2-1 response modification coefficient R" />
+          </div>
+          <div>
+            <label for="f-sk">Top K</label>
+            <input type="number" id="f-sk" value="5" min="1" max="20" />
+          </div>
+          <div>
+            <label for="f-sw">Dense weight (0 = BM25 only)</label>
+            <input type="number" id="f-sw" value="0.5" min="0" max="1" step="0.1" />
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:9px">
+          <button id="btn-search">Search</button>
+          <button id="btn-docs" class="ghost">Show readable documents</button>
+        </div>
+      </div>
+    </div>
+    <div class="card"><h2>Results</h2><div class="body" id="o-search"><div class="empty">—</div></div></div>
+  </section>
+
+  <!-- ============ TOOLS ============ -->
+  <section class="view" id="v-tools">
+    <div class="grid two">
+      <div class="card">
+        <h2>Invoke an MCP tool</h2>
+        <div class="body">
+          <label for="f-tool">Tool</label>
+          <select id="f-tool"></select>
+          <div style="margin-top:12px">
+            <label for="f-args">Arguments (JSON, schema-validated server-side)</label>
+            <textarea id="f-args">{"jurisdiction": "travis-county-tx", "topic": "review_timeline"}</textarea>
+          </div>
+          <div style="margin-top:12px">
+            <label for="f-transport">Transport</label>
+            <select id="f-transport">
+              <option value="in-process">in-process (registry dispatch)</option>
+              <option value="mcp-stdio">mcp-stdio (real JSON-RPC subprocess, ~2–5 s)</option>
+            </select>
+          </div>
+          <div style="margin-top:14px"><button id="btn-tool">Call tool</button></div>
+          <div id="o-toolresult" style="margin-top:14px"></div>
+        </div>
+      </div>
+      <div class="card scroll">
+        <h2>Registered tools · schema · risk</h2>
+        <div class="body" id="o-tools"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ OBSERVABILITY ============ -->
+  <section class="view" id="v-obs">
+    <div class="grid two">
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <h2>Cost ledger · this tenant</h2>
+          <div class="body" id="o-usage"><div class="empty">Loading…</div></div>
+        </div>
+        <div class="card"><h2>Budget guards</h2><div class="body" id="o-budget"><div class="empty">Loading…</div></div></div>
+      </div>
+      <div>
+        <div class="card scroll" style="margin-bottom:16px">
+          <h2>Domain events (webhook queue)</h2>
+          <div class="body" id="o-events"><div class="empty">Loading…</div></div>
+        </div>
+        <div class="card scroll"><h2>Metrics snapshot</h2><div class="body" id="o-metrics"><div class="empty">Loading…</div></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+const EXAMPLES = [
+  "What lateral system and drift limit apply to a 24 m tall Risk Category II building?",
+  "Submit the permit application for project TOWER-12 in Travis County and give me the review timeline.",
+  "What is the exit access travel distance limit in a sprinklered Group B occupancy?",
+  "Update the SOP-022 document control procedure to require citing version strings.",
+  "What is the billable rate for a principal engineer?",
+  "Estimate the cost and schedule for preparing a full permit package."
+];
+
+const $ = (id) => document.getElementById(id);
+let DEMO_KEYS = [];
+let lastRun = null;
+
+const apiKey = () => $("f-key").value;
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      "X-API-Key": apiKey(),
+      ...(options.headers || {})
+    }
+  });
+  const text = await res.text();
+  let body;
+  try { body = text ? JSON.parse(text) : {}; } catch { body = { raw: text }; }
+  if (!res.ok) {
+    const msg = body?.error?.message || body?.detail || `HTTP ${res.status}`;
+    const err = new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+    err.payload = body;
+    throw err;
+  }
+  return body;
+}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (n) => "$" + Number(n || 0).toFixed(Number(n) > 0 && Number(n) < 0.0001 ? 8 : 6);
+const pct = (n) => (n === null || n === undefined) ? "—" : (Number(n) * 100).toFixed(0) + "%";
+
+function highlight(text) {
+  return esc(text).replace(/\[(\d+)\]/g, '<cite-marker>[$1]</cite-marker>');
+}
+
+function showError(target, err) {
+  $(target).innerHTML = `<div class="err-box">${esc(err.message)}</div>`;
+}
+
+// ---------- tabs ----------
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    tab.classList.add("active");
+    $("v-" + tab.dataset.view).classList.add("active");
+    if (tab.dataset.view === "approvals") loadApprovals();
+    if (tab.dataset.view === "tools") loadTools();
+    if (tab.dataset.view === "obs") loadObservability();
+  });
+});
+
+// ---------- bootstrap ----------
+async function boot() {
+  EXAMPLES.forEach((text) => {
+    const b = document.createElement("button");
+    b.textContent = text.length > 54 ? text.slice(0, 52) + "…" : text;
+    b.title = text;
+    b.onclick = () => { $("f-query").value = text; };
+    $("f-examples").appendChild(b);
+  });
+
+  try {
+    const keys = await (await fetch("/v1/admin/demo-keys")).json();
+    DEMO_KEYS = keys.keys;
+    $("f-key").innerHTML = DEMO_KEYS.map(
+      (k) => `<option value="${esc(k.api_key)}">${esc(k.display_name)} — ${esc(k.tenant_id)}</option>`
+    ).join("");
+    $("f-key").addEventListener("change", onIdentityChange);
+    onIdentityChange();
+  } catch (e) {
+    $("f-scope").textContent = "failed to load demo keys";
+  }
+
+  try {
+    const ready = await (await fetch("/health/ready")).json();
+    const ok = ready.status === "ready";
+    $("b-ready").textContent = ok ? "healthy" : "degraded";
+    $("b-ready").className = "badge " + (ok ? "ok" : "err");
+    const gw = ready.checks?.gateway || {};
+    $("b-mode").textContent = (gw.mode === "live" ? "LIVE · billable" : "MOCK · $0.00 deterministic");
+    $("b-mode").className = "badge " + (gw.mode === "live" ? "live" : "mock");
+    const b = gw.budget || {};
+    $("b-budget").textContent = `spent ${money(b.global_spent_usd)} / ${money(b.global_budget_usd)}`;
+    const r = ready.checks?.retrieval || {};
+    $("b-corpus").textContent = `${r.documents} docs · ${r.chunks} chunks`;
+  } catch (e) {
+    $("b-ready").textContent = "unreachable";
+    $("b-ready").className = "badge err";
+  }
+  refreshApprovalCount();
+}
+
+function onIdentityChange() {
+  const k = DEMO_KEYS.find((x) => x.api_key === apiKey());
+  if (!k) return;
+  $("f-scope").innerHTML =
+    `<div><span class="pill">${esc(k.role)}</span></div>` +
+    `<div class="muted">groups: ${k.groups.map((g) => esc(g)).join(", ")}</div>` +
+    `<div class="muted">scopes: ${k.scopes.map((s) => esc(s)).join(", ")}</div>`;
+  refreshApprovalCount();
+}
+
+async function refreshApprovalCount() {
+  try {
+    const d = await api("/v1/approvals");
+    $("t-appr").textContent = d.count;
+    $("t-appr").className = "badge " + (d.count ? "live" : "");
+  } catch { $("t-appr").textContent = "–"; }
+}
+
+// ---------- agent run ----------
+$("btn-run").addEventListener("click", async () => {
+  const btn = $("btn-run");
+  btn.disabled = true;
+  $("o-status").textContent = "Running workflow — planning, retrieval, specialists, validation…";
+  $("o-answer").innerHTML = "";
+  try {
+    const body = {
+      query: $("f-query").value,
+      pattern: $("f-pattern").value,
+      latency_class: $("f-latency").value,
+      max_output_tokens: Number($("f-tokens").value) || null,
+      require_free_models: $("f-free").checked,
+      allow_actions: $("f-actions").checked
+    };
+    const run = await api("/v1/agents/run", { method: "POST", body: JSON.stringify(body) });
+    lastRun = run;
+    renderRun(run);
+    refreshApprovalCount();
+    if (run.status === "awaiting_approval") loadApprovals();
+  } catch (e) {
+    $("o-status").textContent = "";
+    showError("o-answer", e);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("btn-route").addEventListener("click", async () => {
+  try {
+    const d = await api("/v1/gateway/route", {
+      method: "POST",
+      body: JSON.stringify({
+        prompt: $("f-query").value,
+        latency_class: $("f-latency").value,
+        max_output_tokens: Number($("f-tokens").value) || null,
+        require_free: $("f-free").checked
+      })
+    });
+    const dec = d.decision, est = d.estimates;
+    $("o-status").textContent = "Routing preview (no model was called, cost $0.00):";
+    $("o-answer").innerHTML =
+      `<dl class="kv">
+        <dt>selected</dt><dd>${esc(dec.selected_model)}</dd>
+        <dt>score</dt><dd>${esc(dec.score)}</dd>
+        <dt>worst-case cost</dt><dd>${money(est.worst_case_cost_usd)}</dd>
+        <dt>request ceiling</dt><dd>${money(est.request_ceiling_usd)}</dd>
+        <dt>fallback chain</dt><dd>${dec.fallback_chain.map(esc).join(" → ") || "—"}</dd>
+      </dl>
+      <p class="muted" style="margin-top:10px">${esc(dec.rationale)}</p>
+      <h4 style="margin:12px 0 4px">Rejected candidates</h4>
+      ${Object.keys(dec.rejected || {}).length
+        ? `<table><tbody>${Object.entries(dec.rejected).map(([m, r]) =>
+            `<tr><td>${esc(m)}</td><td class="muted">${esc(r)}</td></tr>`).join("")}</tbody></table>`
+        : '<div class="empty">none</div>'}`;
+  } catch (e) { showError("o-answer", e); }
+});
+
+function renderRun(run) {
+  const statusLabel = {
+    completed: "completed",
+    awaiting_approval: "paused — awaiting human approval",
+    rejected: "action rejected by reviewer",
+    failed: "failed"
+  }[run.status] || run.status;
+  $("o-status").innerHTML =
+    `<span class="badge ${run.status === "completed" ? "ok" : run.status === "failed" ? "err" : "live"}">${esc(statusLabel)}</span>
+     <span class="pill">risk ${esc(run.risk)}</span>
+     <span class="pill">thread ${esc(run.thread_id)}</span>
+     <span class="pill">trace ${esc(run.trace_id)}</span>`;
+  $("o-answer").innerHTML = highlight(run.answer || "(no answer produced)");
+
+  const u = run.usage || {};
+  $("s-cost").textContent = money(u.estimated_cost_usd);
+  $("s-tokens").textContent = (u.total_tokens || 0).toLocaleString();
+  $("s-latency").textContent = Math.round(run.total_latency_ms || 0) + " ms";
+  $("s-cites").textContent = (run.citations || []).length;
+  const g = run.validation?.grounding;
+  $("s-cover").textContent = pct(g?.coverage);
+  $("s-faith").textContent = pct(g?.faithfulness);
+
+  $("o-citations").innerHTML = (run.citations || []).length
+    ? run.citations.map((c) => `
+      <div class="cite">
+        <div class="h">${esc(c.marker)} ${esc(c.doc_id)} · ${esc(c.version)}</div>
+        <div class="m">${esc(c.section)} · ${esc(c.source_system)} · score ${esc(c.score)}</div>
+        <div class="x">${esc(c.excerpt)}</div>
+      </div>`).join("")
+    : '<div class="empty">no citations</div>';
+
+  const steps = run.steps || [];
+  const max = Math.max(1, ...steps.map((s) => s.duration_ms));
+  $("o-timeline").innerHTML = steps.length
+    ? steps.map((s) => `
+      <div class="tl-row">
+        <span class="tl-name">${esc(s.node)}</span>
+        <span class="tl-bar" style="width:${Math.max(2, (s.duration_ms / max) * 100)}%"></span>
+        <span class="tl-ms">${s.duration_ms.toFixed(1)}</span>
+      </div>`).join("")
+    : '<div class="empty">—</div>';
+
+  const plan = (run.plan || []).map((s, i) => `
+    <tr><td class="num">${i + 1}</td><td>${esc(s.assigned_agent)}</td>
+    <td class="muted">${esc(s.description)}</td><td>${esc(s.task_type)}</td></tr>`).join("");
+  const routes = (run.routing_decisions || []).map((d) => `
+    <tr><td>${esc(d.pattern)}</td><td>${esc(d.selected_model)}</td><td class="num">${esc(d.score)}</td></tr>`).join("");
+  const tools = (run.tool_invocations || []).map((t) => `
+    <tr><td>${esc(t.tool_name)}</td>
+    <td>${t.ok ? '<span class="badge ok">ok</span>' : '<span class="badge err">error</span>'}</td>
+    <td class="num">${(t.latency_ms || 0).toFixed(1)} ms</td><td class="muted">${esc(t.transport)}</td></tr>`).join("");
+
+  $("o-plan").innerHTML = `
+    <h4 style="margin:0 0 6px">Plan (${(run.plan || []).length} step(s))</h4>
+    ${plan ? `<table><thead><tr><th>#</th><th>Agent</th><th>Step</th><th>Task</th></tr></thead><tbody>${plan}</tbody></table>` : '<div class="empty">—</div>'}
+    <h4 style="margin:14px 0 6px">Model routing (${(run.routing_decisions || []).length} call(s))</h4>
+    ${routes ? `<table><thead><tr><th>Purpose</th><th>Model</th><th>Score</th></tr></thead><tbody>${routes}</tbody></table>` : '<div class="empty">—</div>'}
+    <h4 style="margin:14px 0 6px">MCP tool invocations</h4>
+    ${tools ? `<table><thead><tr><th>Tool</th><th>Result</th><th>Latency</th><th>Transport</th></tr></thead><tbody>${tools}</tbody></table>` : '<div class="empty">none</div>'}`;
+
+  const v = run.validation;
+  $("o-validation").innerHTML = v ? `
+    <dl class="kv">
+      <dt>approved</dt><dd>${v.approved ? "yes" : "no"}</dd>
+      <dt>grounded</dt><dd>${v.grounding.grounded ? "yes" : "no"}</dd>
+      <dt>coverage</dt><dd>${pct(v.grounding.coverage)}</dd>
+      <dt>faithfulness</dt><dd>${pct(v.grounding.faithfulness)}</dd>
+      <dt>cross-check</dt><dd>${(v.cross_check_models || []).map(esc).join(", ") || "—"}</dd>
+      <dt>agreement</dt><dd>${pct(v.agreement_score)}</dd>
+    </dl>
+    <p style="margin:10px 0 0">${esc(v.verdict)}</p>
+    ${v.issues?.length ? `<ul class="muted" style="margin:8px 0 0; padding-left:18px">${v.issues.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}`
+    : '<div class="empty">—</div>';
+}
+
+// ---------- approvals ----------
+async function loadApprovals() {
+  try {
+    const d = await api("/v1/approvals");
+    $("t-appr").textContent = d.count;
+    if (!d.count) { $("o-approvals").innerHTML = '<div class="empty">No pending approvals. Run a request that proposes an action (e.g. "Submit the permit application…").</div>'; return; }
+    $("o-approvals").innerHTML = d.pending.map((a) => `
+      <div class="approval">
+        <div class="t">${esc(a.action.action_type)} · risk ${esc(a.action.risk)}${a.action.reversible ? "" : " · irreversible"}</div>
+        <div class="muted" style="font-size:12px">${esc(a.approval_id)} · requested by ${esc(a.requested_by)} · thread ${esc(a.thread_id)}</div>
+        <p style="margin:8px 0 0">${esc(a.action.summary)}</p>
+        <pre style="margin-top:8px; max-height:150px; overflow:auto">${esc(JSON.stringify(a.action.payload, null, 2))}</pre>
+        <div class="acts">
+          <button class="small" onclick="decide('${esc(a.approval_id)}','approve')">Approve</button>
+          <button class="small ghost" onclick="decide('${esc(a.approval_id)}','edit')">Edit payload &amp; approve</button>
+          <button class="small danger" onclick="decide('${esc(a.approval_id)}','reject')">Reject</button>
+        </div>
+      </div>`).join("");
+  } catch (e) { showError("o-approvals", e); }
+}
+
+window.decide = async function (approvalId, decision) {
+  let edited = null;
+  if (decision === "edit") {
+    const current = await api("/v1/approvals/" + approvalId);
+    const raw = window.prompt("Edited payload (JSON):", JSON.stringify(current.action.payload, null, 2));
+    if (raw === null) return;
+    try { edited = JSON.parse(raw); }
+    catch { alert("That is not valid JSON."); return; }
+  }
+  const reason = window.prompt("Reason for the record:", decision === "reject" ? "Needs further review." : "Verified.") || "";
+  $("o-decision").innerHTML = '<div class="muted">Resuming the interrupted thread…</div>';
+  try {
+    const run = await api(`/v1/approvals/${approvalId}/decision`, {
+      method: "POST",
+      body: JSON.stringify({ decision, reason, edited_payload: edited })
+    });
+    const ea = run.executed_action;
+    $("o-decision").innerHTML = `
+      <span class="badge ${run.status === "completed" ? "ok" : "err"}">${esc(run.status)}</span>
+      <dl class="kv" style="margin-top:10px">
+        <dt>decision</dt><dd>${esc(decision)}</dd>
+        <dt>run</dt><dd>${esc(run.run_id)}</dd>
+        <dt>executed</dt><dd>${ea ? (ea.ok ? "yes" : "no") : "nothing executed"}</dd>
+        ${ea?.executor ? `<dt>executor</dt><dd>${esc(ea.executor)}</dd>` : ""}
+      </dl>
+      ${ea ? `<pre style="margin-top:10px">${esc(JSON.stringify(ea.result || ea.error, null, 2))}</pre>` : ""}
+      <h4 style="margin:14px 0 4px">Final answer</h4>
+      <div class="answer">${highlight(run.answer)}</div>`;
+    loadApprovals();
+    if (lastRun) renderRun(run);
+  } catch (e) { showError("o-decision", e); }
+};
+
+// ---------- search ----------
+$("btn-search").addEventListener("click", async () => {
+  try {
+    const d = await api("/v1/rag/search", {
+      method: "POST",
+      body: JSON.stringify({
+        query: $("f-sq").value,
+        top_k: Number($("f-sk").value) || 5,
+        dense_weight: Number($("f-sw").value)
+      })
+    });
+    $("o-search").innerHTML = `
+      <div class="grid three" style="margin-bottom:14px">
+        <div class="stat"><div class="n">${d.hit_count}</div><div class="l">Hits</div></div>
+        <div class="stat"><div class="n">${d.visible_chunks}</div><div class="l">Chunks visible to caller</div></div>
+        <div class="stat"><div class="n">${d.acl_filtered_chunks}</div><div class="l">Chunks blocked by ACL</div></div>
+        <div class="stat"><div class="n">${d.latency_ms.toFixed(1)}</div><div class="l">Latency ms</div></div>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>Doc</th><th>Section</th><th>Ver</th><th>Class</th><th>Fused</th><th>Dense</th><th>BM25</th><th>Via</th></tr></thead>
+        <tbody>${d.hits.map((h) => `
+          <tr><td class="num">${h.rank}</td><td>${esc(h.doc_id)}</td>
+          <td class="muted">${esc(h.section)}</td><td>${esc(h.version)}</td><td>${esc(h.classification)}</td>
+          <td class="num">${h.scores.fused.toFixed(4)}</td><td class="num">${h.scores.dense.toFixed(3)}</td>
+          <td class="num">${h.scores.bm25.toFixed(2)}</td><td class="muted">${esc(h.retrievers.join("+"))}</td></tr>`).join("")}</tbody>
+      </table>
+      ${d.hits.map((h) => `<div class="cite"><div class="h">${esc(h.doc_id)} · ${esc(h.section)}</div><div class="x">${esc(h.excerpt)}</div></div>`).join("")}`;
+  } catch (e) { showError("o-search", e); }
+});
+
+$("btn-docs").addEventListener("click", async () => {
+  try {
+    const d = await api("/v1/rag/documents");
+    $("o-search").innerHTML = `
+      <p class="muted">${d.visible_documents} of ${d.total_documents_indexed} indexed documents are readable by
+      <b>${esc(d.role)}</b> in <b>${esc(d.tenant_id)}</b> (groups: ${d.groups.map(esc).join(", ")}).</p>
+      <table><thead><tr><th>Doc</th><th>Title</th><th>Domain</th><th>Ver</th><th>Class</th><th>Groups</th></tr></thead>
+      <tbody>${d.documents.map((x) => `<tr><td>${esc(x.doc_id)}</td><td>${esc(x.title)}</td>
+        <td>${esc(x.domain)}</td><td>${esc(x.version)}</td><td>${esc(x.classification)}</td>
+        <td class="muted">${(x.allowed_groups || []).map(esc).join(", ")}</td></tr>`).join("")}</tbody></table>`;
+  } catch (e) { showError("o-search", e); }
+});
+
+// ---------- tools ----------
+async function loadTools() {
+  try {
+    const d = await api("/v1/tools");
+    $("f-tool").innerHTML = d.tools.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join("");
+    $("o-tools").innerHTML = d.tools.map((t) => `
+      <div class="cite">
+        <div class="h">${esc(t.name)} <span class="pill">risk ${esc(t.annotations?.riskTier)}</span>
+          ${t.annotations?.readOnlyHint ? '<span class="pill">read-only</span>' : '<span class="pill" style="color:var(--warn)">mutating · needs approval</span>'}</div>
+        <div class="m">${esc(t.description)}</div>
+        <pre style="max-height:160px; overflow:auto">${esc(JSON.stringify(t.inputSchema, null, 2))}</pre>
+      </div>`).join("");
+  } catch (e) { showError("o-tools", e); }
+}
+
+$("btn-tool").addEventListener("click", async () => {
+  const btn = $("btn-tool"); btn.disabled = true;
+  $("o-toolresult").innerHTML = '<div class="muted">Calling…</div>';
+  try {
+    let args;
+    try { args = JSON.parse($("f-args").value || "{}"); }
+    catch { throw new Error("Arguments are not valid JSON"); }
+    const d = await api("/v1/tools/call", {
+      method: "POST",
+      body: JSON.stringify({ tool: $("f-tool").value, arguments: args, transport: $("f-transport").value })
+    });
+    $("o-toolresult").innerHTML =
+      `<span class="badge ${d.ok ? "ok" : "err"}">${d.ok ? "ok" : "error"}</span>
+       <span class="pill">${esc(d.transport)}</span>
+       <span class="pill">${d.latency_ms.toFixed(1)} ms</span>
+       <pre style="margin-top:10px; max-height:360px; overflow:auto">${esc(JSON.stringify(d.result ?? d.error, null, 2))}</pre>`;
+  } catch (e) { showError("o-toolresult", e); }
+  finally { btn.disabled = false; }
+});
+
+// ---------- observability ----------
+async function loadObservability() {
+  try {
+    const u = await api("/v1/admin/usage");
+    $("o-usage").innerHTML = `
+      <div class="grid three" style="margin-bottom:12px">
+        <div class="stat"><div class="n">${u.calls}</div><div class="l">LLM calls</div></div>
+        <div class="stat"><div class="n">${u.total_tokens.toLocaleString()}</div><div class="l">Tokens</div></div>
+        <div class="stat"><div class="n">${money(u.cost_usd)}</div><div class="l">Billable cost</div></div>
+        <div class="stat"><div class="n">${u.avg_latency_ms.toFixed(0)}</div><div class="l">Avg latency ms</div></div>
+      </div>
+      <h4 style="margin:0 0 6px">By source</h4>
+      <table><tbody>${Object.entries(u.by_source).map(([k, v]) =>
+        `<tr><td>${esc(k)}</td><td class="num">${v.calls} calls</td><td class="num">${money(v.cost_usd)}</td></tr>`).join("")}</tbody></table>
+      <h4 style="margin:14px 0 6px">By model</h4>
+      <table><tbody>${Object.entries(u.by_model).map(([k, v]) =>
+        `<tr><td>${esc(k)}</td><td class="num">${v.calls}</td><td class="num">${v.total_tokens.toLocaleString()} tok</td><td class="num">${money(v.cost_usd)}</td></tr>`).join("")}</tbody></table>`;
+  } catch (e) { showError("o-usage", e); }
+
+  try {
+    const b = await api("/v1/admin/budget");
+    const g = b.global, t = b.tenant;
+    const used = t.budget_usd ? Math.min(100, (t.spent_usd / t.budget_usd) * 100) : 0;
+    $("o-budget").innerHTML = `
+      <dl class="kv">
+        <dt>mode</dt><dd>${esc(b.mode)}</dd>
+        <dt>global cap</dt><dd>${money(g.global_budget_usd)}</dd>
+        <dt>global spent</dt><dd>${money(g.global_spent_usd)}</dd>
+        <dt>live spend</dt><dd>${money(g.live_spent_usd)}</dd>
+        <dt>per-request cap</dt><dd>${money(g.max_cost_per_request_usd)}</dd>
+        <dt>token hard cap</dt><dd>${b.limits.max_output_tokens_hard_cap}</dd>
+        <dt>cache entries</dt><dd>${b.cache.entries}</dd>
+      </dl>
+      <div style="margin-top:12px">
+        <div class="l muted" style="font-size:11px">TENANT ${esc(t.tenant_id)} — ${money(t.spent_usd)} of ${money(t.budget_usd)}</div>
+        <div class="meter"><div style="width:${used}%"></div></div>
+      </div>`;
+  } catch (e) { showError("o-budget", e); }
+
+  try {
+    const ev = await api("/v1/admin/events?limit=25");
+    $("o-events").innerHTML = ev.count
+      ? `<table><thead><tr><th>Event</th><th>When</th><th>Payload</th></tr></thead><tbody>${ev.events.map((e) =>
+          `<tr><td>${esc(e.event_type)}</td><td class="muted">${esc(e.ts.slice(11, 19))}</td>
+           <td class="muted" style="font-family:var(--mono);font-size:11px">${esc(JSON.stringify(e.payload).slice(0, 110))}</td></tr>`).join("")}</tbody></table>`
+      : '<div class="empty">no events yet</div>';
+  } catch (e) { showError("o-events", e); }
+
+  try {
+    const m = await api("/v1/admin/metrics");
+    $("o-metrics").innerHTML = `<pre>${esc(JSON.stringify(m, null, 2))}</pre>`;
+  } catch (e) { showError("o-metrics", e); }
+}
+
+boot();
+</script>
+</body>
+</html>

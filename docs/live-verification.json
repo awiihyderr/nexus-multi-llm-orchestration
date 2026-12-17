@@ -1,0 +1,317 @@
+{
+  "verified_at": "2026-12-08T17:18:16Z",
+  "execution_mode": "live",
+  "configuration": {
+    "max_output_tokens_per_step": 512,
+    "max_output_tokens_hard_cap": 512,
+    "max_cost_per_request_usd": 0.01,
+    "global_budget_usd": 1.0,
+    "spend_ceiling_for_this_script_usd": 0.02,
+    "cache_enabled": true
+  },
+  "steps": [
+    {
+      "step": "catalog_probe",
+      "description": "Reconcile the local price card against GET /models (no inference).",
+      "ok": true,
+      "latency_ms": 1689.3,
+      "billable_usd": 0.0,
+      "detail": {
+        "upstream_models": 440,
+        "catalog_models": 11,
+        "missing_from_upstream": [],
+        "catalog_in_sync": true
+      },
+      "error": null
+    },
+    {
+      "step": "free_completion",
+      "description": "One grounded completion on a zero-cost model.",
+      "ok": true,
+      "latency_ms": 10872.7,
+      "billable_usd": 0.0,
+      "detail": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "source": "live",
+        "prompt_tokens": 320,
+        "completion_tokens": 297,
+        "billable_usd": 0.0,
+        "latency_ms": 8023.648,
+        "fallback_used": true,
+        "cites_evidence": true,
+        "answer": "A 24\u202fm tall building exceeds the 20\u202fm threshold and therefore must use a dual lateral system that combines moment frames with shear walls or braced frames [1]. For Risk Category\u202fII structures, the inter\u2011storey drift under the design earthquake is limited to 0.020 times the storey height [2]."
+      },
+      "error": null
+    },
+    {
+      "step": "planner_json_mode",
+      "description": "Structured JSON planning on a zero-cost model.",
+      "ok": true,
+      "latency_ms": 30619.1,
+      "billable_usd": 0.0,
+      "detail": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "billable_usd": 0.0,
+        "json_parsed": true,
+        "detected_action": "submit_permit_application",
+        "detected_domain": "permitting",
+        "requires_action": true,
+        "raw": "{\"intent\": \"Submit permit application and retrieve review timeline for TOWER-12 in Travis County\", \"domain\": \"permitting\", \"risk\": \"medium\", \"requires_action\": true, \"action_type\": \"submit_permit_application\", \"steps\": [{\"description\": \"Retrieve project details and permit requirements for TOWER-12\","
+      },
+      "error": null
+    },
+    {
+      "step": "paid_completion_cheapest",
+      "description": "Tiny paid call (cheapest model) to prove non-zero cost metering.",
+      "ok": true,
+      "latency_ms": 753.0,
+      "billable_usd": 6.05e-06,
+      "detail": {
+        "model": "upstage/solar-mini-4-5",
+        "provider": "upstage",
+        "source": "live",
+        "prompt_tokens": 349,
+        "completion_tokens": 64,
+        "price_card_usd_per_mtok": {
+          "prompt": 0.01,
+          "completion": 0.04
+        },
+        "billable_usd": 6.05e-06,
+        "cost_is_non_zero": true,
+        "latency_ms": 749.293,
+        "answer": "A 24 m building exceeds the 20 m threshold, so it shall employ a dual lateral system combining moment frames with shear walls or braced frames [1]. For Risk Category II structures, inter-storey drift under the design earthquake shall not ex"
+      },
+      "error": null
+    },
+    {
+      "step": "paid_completion_independent_vendor",
+      "description": "Tiny paid call to an independent vendor for cross-vendor validation.",
+      "ok": true,
+      "latency_ms": 3255.5,
+      "billable_usd": 8.31e-05,
+      "detail": {
+        "model": "openai/gpt-4o-mini",
+        "provider": "openai",
+        "source": "live",
+        "prompt_tokens": 298,
+        "completion_tokens": 64,
+        "price_card_usd_per_mtok": {
+          "prompt": 0.15,
+          "completion": 0.6
+        },
+        "billable_usd": 8.31e-05,
+        "cost_is_non_zero": true,
+        "latency_ms": 3251.789,
+        "answer": "A 24 m tall building must employ a dual lateral system combining moment frames with shear walls or braced frames, as it exceeds the height threshold of 20 m [1]. Additionally, the inter-storey drift under the design earthquake for this Risk"
+      },
+      "error": null
+    },
+    {
+      "step": "pattern_parallel",
+      "description": "Parallel fan-out across provider-diverse free models.",
+      "ok": true,
+      "latency_ms": 80556.2,
+      "billable_usd": 0.0,
+      "detail": {
+        "pattern": "parallel",
+        "degraded": false,
+        "models": [
+          "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "nvidia/nemotron-3-ultra-550b-a55b:free"
+        ],
+        "sources": [
+          "cache"
+        ],
+        "agreement_score": 1.0,
+        "validator_verdict": null,
+        "billable_usd": 0.0,
+        "total_tokens": 1234,
+        "latency_ms": 80555.872,
+        "consensus": "A 24\u202fm tall building exceeds the 20\u202fm threshold and therefore must use a dual lateral system that combines moment frames with shear walls or braced frames [1]. For Risk Category\u202fII structures, the inter\u2011storey drift under the design earthquake is limited to 0.020 times the storey height [2]."
+      },
+      "error": null
+    },
+    {
+      "step": "pattern_collaborative",
+      "description": "Collaborative generation plus independent adjudication.",
+      "ok": true,
+      "latency_ms": 5749.2,
+      "billable_usd": 0.0,
+      "detail": {
+        "pattern": "collaborative",
+        "degraded": true,
+        "models": [
+          "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "nvidia/nemotron-3-ultra-550b-a55b:free"
+        ],
+        "sources": [
+          "cache"
+        ],
+        "agreement_score": 1.0,
+        "validator_verdict": "DEGRADED: 2 independent models answered with 100% lexical agreement, but no independent adjudicator was available, so the highest-ranked answer is returned unadjudicated.",
+        "billable_usd": 0.0,
+        "total_tokens": 1234,
+        "latency_ms": 5749.009,
+        "consensus": "A 24\u202fm tall building exceeds the 20\u202fm threshold and therefore must use a dual lateral system that combines moment frames with shear walls or braced frames [1]. For Risk Category\u202fII structures, the inter\u2011storey drift under the design earthquake is limited to 0.020 times the storey height [2]."
+      },
+      "error": null
+    },
+    {
+      "step": "agent_run_langgraph",
+      "description": "Full LangGraph run: plan -> retrieve -> specialist -> validate.",
+      "ok": true,
+      "latency_ms": 113227.4,
+      "billable_usd": 0.0,
+      "detail": {
+        "status": "completed",
+        "nodes": [
+          "intake",
+          "planner",
+          "supervisor",
+          "retrieve",
+          "supervisor",
+          "tools",
+          "supervisor",
+          "specialist",
+          "supervisor",
+          "validator",
+          "finalize"
+        ],
+        "models": [
+          "nvidia/nemotron-3-ultra-550b-a55b:free"
+        ],
+        "llm_calls": 2,
+        "citations": [
+          "[1] ARCH-001 v3.1",
+          "[2] ARCH-001 v3.1",
+          "[3] ARCH-001 v3.1",
+          "[4] ARCH-001 v3.1",
+          "[5] ENG-030 v1.2",
+          "[6] ARCH-002 v2.4",
+          "[7] ENG-014 v2.0",
+          "[8] ENG-014 v2.0",
+          "[9] ENG-014 v2.0",
+          "[10] ENG-014 v2.0"
+        ],
+        "coverage": 1.0,
+        "faithfulness": 0.5932,
+        "validator_approved": true,
+        "meets_coverage_floor": true,
+        "cross_check_models": [],
+        "billable_usd": 0.0,
+        "total_tokens": 2335,
+        "latency_ms": 113223.715,
+        "answer": "Based on the provided standards, the drift limit for a Risk Category II building is specified, but the lateral system selection for a 24\u202fm tall building is not explicitly defined in the available documents.\n\n- Inter\u2011storey drift under the design earthquake shall not exceed **0.020 times the storey height** for Risk Category\u202fII structures [1].\n- The lateral system selection (including governing height threshold, base\u2011shear distribution, and applicable drift limit) must be recorded in the Basis of"
+      },
+      "error": null
+    },
+    {
+      "step": "hitl_pause_and_resume",
+      "description": "High-risk run pauses at the approval gate, then executes on approval (low-cost paid tier, for reliability).",
+      "ok": true,
+      "latency_ms": 140185.5,
+      "billable_usd": 0.0,
+      "detail": {
+        "paused": true,
+        "paused_status": "awaiting_approval",
+        "approval_id": "apr_df1c2a81dba6",
+        "action_type": "submit_permit_application",
+        "risk": "high",
+        "reversible": false,
+        "tools_used": [
+          "search_project_knowledge"
+        ],
+        "resumed_status": "completed",
+        "executed_ok": true,
+        "confirmation_number": "PMT-TRAV-427759",
+        "billable_usd": 0.0,
+        "total_tokens": 6770
+      },
+      "error": null
+    },
+    {
+      "step": "mcp_stdio_roundtrip",
+      "description": "Real MCP JSON-RPC stdio session: tools/list then tools/call.",
+      "ok": true,
+      "latency_ms": 5217.5,
+      "billable_usd": 0.0,
+      "detail": {
+        "transport": "mcp-stdio (JSON-RPC over stdio, official MCP SDK)",
+        "tools_advertised": [
+          "estimate_cost_schedule",
+          "list_available_documents",
+          "lookup_building_code",
+          "search_project_knowledge",
+          "submit_permit_application"
+        ],
+        "server": "nexus-enterprise-tools",
+        "call_ok": true,
+        "latency_ms": 1998.524,
+        "requirement": "Initial commercial plan review completes within 15 business days; resubmittal within 10 business days; expedited review within 7 business days for an additional 1,500 USD fee.",
+        "citation": {
+          "doc_id": "PERM-101",
+          "section": "3 Review Timelines",
+          "version": "v4.2"
+        }
+      },
+      "error": null
+    },
+    {
+      "step": "budget_guard_refusal",
+      "description": "Budget guard refuses an over-cap request before any egress.",
+      "ok": true,
+      "latency_ms": 0.1,
+      "billable_usd": 0.0,
+      "detail": {
+        "guard_fired": true,
+        "guard": "per_request",
+        "worst_case_usd": 0.7503072,
+        "limit_usd": 0.01,
+        "note": "no request was sent upstream"
+      },
+      "error": null
+    }
+  ],
+  "totals": {
+    "steps_run": 11,
+    "steps_passed": 11,
+    "billable_usd_this_run": 8.915e-05,
+    "ledger_total_usd": 8.915e-05,
+    "ledger_live_usd": 8.915e-05,
+    "ledger_calls": 13,
+    "ledger_total_tokens": 10340,
+    "by_source": {
+      "cache": {
+        "calls": 4,
+        "cost_usd": 0.0
+      },
+      "live": {
+        "calls": 9,
+        "cost_usd": 8.915e-05
+      }
+    },
+    "by_model": {
+      "openai/gpt-4o-mini": {
+        "calls": 1,
+        "total_tokens": 362,
+        "cost_usd": 8.31e-05
+      },
+      "upstage/solar-mini-4-5": {
+        "calls": 1,
+        "total_tokens": 413,
+        "cost_usd": 6.05e-06
+      },
+      "nvidia/nemotron-3-ultra-550b-a55b:free": {
+        "calls": 10,
+        "total_tokens": 8468,
+        "cost_usd": 0.0
+      },
+      "google/gemma-4-26b-a4b-it:free": {
+        "calls": 1,
+        "total_tokens": 1097,
+        "cost_usd": 0.0
+      }
+    },
+    "cache_entries": 9
+  }
+}

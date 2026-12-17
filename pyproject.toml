@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-orchestrator"
+version = "1.0.0"
+description = "NEXUS - Enterprise Multi-LLM Orchestration & Agent Runtime Platform"
+requires-python = ">=3.11"
+dependencies = [
+  "langgraph>=1.0",
+  "langgraph-checkpoint-sqlite>=3.0",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.3",
+  "httpx>=0.27",
+  "python-dotenv>=1.0",
+  "mcp>=2.0",
+  "structlog>=24.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+nexus = "nexus.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["ignore::DeprecationWarning"]
+addopts = "-q --strict-markers"
+markers = [
+  "live: tests that perform real OpenRouter API calls (cost money; opt-in via --run-live)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# Correctness and clarity rules the project is kept clean against.
+# Deliberately excluded: UP (the project targets 3.11+, not the newest syntax),
+# D (docstring formatting is enforced by review, not by rule), ANN (annotations
+# are present but not exhaustively enforced on test helpers).
+select = ["E", "F", "B", "I", "SIM", "PERF", "PLC", "PLE", "RUF"]
+ignore = [
+  "E501",    # line length is reported by the formatter, not the linter
+  "B008",    # FastAPI's Depends() in defaults is the documented idiom
+  "RUF012",  # ClassVar annotations on Pydantic models are not required
+  "SIM108",  # a ternary is not always clearer than an if/else
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402", "PLC0415"]   # env must be set before imports; local imports keep tests readable
+"scripts/*" = ["E402", "PLC0415"] # sys.path bootstrap precedes imports; local imports keep steps self-contained
+"evals/*" = ["PLC0415"]           # the report renderer is imported where it is used
+"src/nexus/**" = ["PLC0415"]      # deferred imports break genuine cycles
